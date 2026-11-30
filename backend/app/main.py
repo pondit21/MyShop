@@ -19,6 +19,8 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.users import router as users_router
 from app.api.v1.admin import router as admin_router
 from app.api.v1.vendors import router as vendors_router
+from app.api.v1.categories import router as categories_router
+from app.api.v1.products import router as products_router
 from app.db.database import check_db_connection, create_db_and_tables
 
 # ── FastAPI Application Instance ──────────────────────────────────────────────
@@ -78,6 +80,18 @@ app.include_router(
 app.include_router(
     vendors_router,
     prefix=settings.API_V1_PREFIX,  # /api/v1/vendors
+)
+
+# Categories router — /api/v1/categories
+app.include_router(
+    categories_router,
+    prefix=settings.API_V1_PREFIX,  # /api/v1/categories
+)
+
+# Products router — /api/v1/products
+app.include_router(
+    products_router,
+    prefix=settings.API_V1_PREFIX,  # /api/v1/products
 )
 
 # Root redirect → API information

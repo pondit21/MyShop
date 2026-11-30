@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: myshop_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 12anamika86roy
+      POSTGRES_DB: Myshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: myshop_app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://postgres:12anamika86roy@db:5432/Myshop
+      - SECRET_KEY=dev-secret-key-change-in-production-use-openssl-rand-hex-32
+      - DEBUG=True
+      - ALLOWED_ORIGINS=["http://localhost:3000","http://localhost:5173"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app/backend
+      - ./.env:/app/.env
+
+volumes:
+  postgres_data:
