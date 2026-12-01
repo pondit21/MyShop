@@ -9,13 +9,14 @@ Endpoints:
   DELETE /api/v1/products/{id}   → প্রোডাক্ট ডিলিট
 """
 
-from fastapi import APIRouter, Depends, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session
 from typing import Optional
 
 from app.db.database import get_session
 from app.dependencies.auth import get_current_user, require_roles
 from app.models.user import User
+from app.repositories.vendor_repository import VendorRepository
 from app.schemas.product import (
     ProductCreate,
     ProductUpdate,
@@ -32,6 +33,13 @@ def get_product_service(session: Session = Depends(get_session)) -> ProductServi
     return ProductService(session)
 
 
+def get_approved_vendor(current_user: User, session: Session):
+    vendor = VendorRepository(session).get_by_user_id(current_user.id)
+    if not vendor or vendor.status != "approved":
+        raise HTTPException(status_code=403, detail="An approved vendor account is required.")
+    return vendor
+
+
 @router.post(
     "/",
     response_model=ProductResponse,
@@ -42,11 +50,15 @@ def create_product(
     data: ProductCreate,
     service: ProductService = Depends(get_product_service),
     current_user: User = Depends(require_roles("admin", "superadmin", "vendor")),
+    session: Session = Depends(get_session),
 ):
     """
     নতুন product তৈরি করে।
     শুধুমাত্র admin/superadmin/vendor করতে পারবেন।
     """
+    if current_user.role == "vendor":
+        vendor = get_approved_vendor(current_user, session)
+        data = data.model_copy(update={"vendor_id": str(vendor.id), "status": "active"})
     return service.create_product(data)
 
 
@@ -73,6 +85,20 @@ def list_products(
         category_id=category_id,
         status=status,
     )
+
+
+@router.get(
+    "/vendor/me",
+    response_model=ProductListResponse,
+    summary="List products owned by the signed-in vendor",
+)
+def list_my_products(
+    current_user: User = Depends(require_roles("vendor")),
+    service: ProductService = Depends(get_product_service),
+    session: Session = Depends(get_session),
+):
+    vendor = get_approved_vendor(current_user, session)
+    return service.list_vendor_products(vendor.id)
 
 
 @router.get(
@@ -108,6 +134,7 @@ def update_product(
     data: ProductUpdate,
     service: ProductService = Depends(get_product_service),
     current_user: User = Depends(require_roles("admin", "superadmin", "vendor")),
+    session: Session = Depends(get_session),
 ):
     """
     Product আপডেট করে।
@@ -121,6 +148,15 @@ def update_product(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please provide correct product_id (UUID format).",
         )
+    if current_user.role == "vendor":
+        vendor = get_approved_vendor(current_user, session)
+        product = service.repo.get_by_id(prod_uuid)
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found")
+        if product.vendor_id != vendor.id:
+            raise HTTPException(status_code=403, detail="You can only update your own products.")
+        if data.vendor_id and data.vendor_id != str(vendor.id):
+            raise HTTPException(status_code=403, detail="A product cannot be transferred to another vendor.")
     return service.update_product(prod_uuid, data)
 
 
@@ -132,7 +168,8 @@ def update_product(
 def delete_product(
     product_id: str,
     service: ProductService = Depends(get_product_service),
-    current_user: User = Depends(require_roles("admin", "superadmin")),
+    current_user: User = Depends(require_roles("admin", "superadmin", "vendor")),
+    session: Session = Depends(get_session),
 ):
     """
     Product ডিলিট করে।
@@ -146,4 +183,11 @@ def delete_product(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please provide correct product_id (UUID format).",
         )
+    if current_user.role == "vendor":
+        vendor = get_approved_vendor(current_user, session)
+        product = service.repo.get_by_id(prod_uuid)
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found")
+        if product.vendor_id != vendor.id:
+            raise HTTPException(status_code=403, detail="You can only delete your own products.")
     service.delete_product(prod_uuid)

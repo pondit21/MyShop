@@ -68,6 +68,10 @@ class ProductService:
                     detail="category_id must be a valid UUID.",
                 )
 
+        product_status = data.status
+        if "is_active" in data.model_fields_set and "status" not in data.model_fields_set:
+            product_status = "active" if data.is_active else "inactive"
+
         product = Product(
             name=data.name,
             slug=slug,
@@ -81,14 +85,12 @@ class ProductService:
             low_stock_threshold=data.low_stock_threshold,
             category_id=category_uuid,
             vendor_id=vendor_uuid,
-            image_url=data.image_url,
-            status=data.status,
+            status=product_status,
             is_featured=data.is_featured,
             is_digital=data.is_digital,
             meta_title=data.meta_title,
             meta_description=data.meta_description,
             tags=data.tags,
-            is_active=data.is_active,
         )
         saved = self.repo.create(product)
         return ProductResponse.model_validate(saved)
@@ -145,6 +147,13 @@ class ProductService:
             total=total,
         )
 
+    def list_vendor_products(self, vendor_id: uuid.UUID) -> ProductListResponse:
+        products = self.repo.get_all_for_vendor(vendor_id)
+        return ProductListResponse(
+            products=[ProductResponse.model_validate(product) for product in products],
+            total=len(products),
+        )
+
     def update_product(
         self,
         product_id: uuid.UUID,
@@ -159,6 +168,9 @@ class ProductService:
             )
 
         update_data = data.model_dump(exclude_unset=True)
+        is_active = update_data.pop("is_active", None)
+        if is_active is not None and "status" not in update_data:
+            update_data["status"] = "active" if is_active else "inactive"
 
         # Slug unique check
         if "slug" in update_data and update_data["slug"]:

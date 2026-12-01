@@ -4,10 +4,11 @@ MyShop - Product Pydantic Schemas
 Request and Response schemas for Product.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 from typing import Optional
 from datetime import datetime
 from decimal import Decimal
+from uuid import UUID
 
 
 class ProductCreate(BaseModel):
@@ -60,7 +61,7 @@ class ProductUpdate(BaseModel):
 
 class ProductResponse(BaseModel):
     """Schema for displaying product in API response."""
-    id: str
+    id: UUID
     name: str
     slug: str
     description: Optional[str]
@@ -71,20 +72,24 @@ class ProductResponse(BaseModel):
     cost_price: Optional[float]
     stock_quantity: int
     low_stock_threshold: int
-    category_id: Optional[str]
-    vendor_id: str
-    image_url: Optional[str]
+    category_id: Optional[UUID]
+    vendor_id: UUID
+    image_url: Optional[str] = None
     status: str
     is_featured: bool
     is_digital: bool
     meta_title: Optional[str]
     meta_description: Optional[str]
     tags: Optional[str]
-    is_active: bool
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @computed_field
+    @property
+    def is_active(self) -> bool:
+        return self.status == "active"
 
 
 class ProductListResponse(BaseModel):

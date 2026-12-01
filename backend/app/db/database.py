@@ -64,6 +64,6 @@ def check_db_connection() -> bool:
             session.exec(text("SELECT 1"))
         return True
     except Exception as e:
-        print(f"❌ Database connection failed: {e}")
+        print(f"Database connection failed: {e}")
         return False
 

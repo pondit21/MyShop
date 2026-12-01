@@ -7,6 +7,7 @@ Request and Response schemas for Category.
 from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
+from uuid import UUID
 
 
 class CategoryCreate(BaseModel):
@@ -35,7 +36,7 @@ class CategoryUpdate(BaseModel):
 
 class CategoryResponse(BaseModel):
     """Schema for displaying category in API response."""
-    id: str
+    id: UUID
     name: str
     slug: str
     description: Optional[str]
@@ -43,7 +44,7 @@ class CategoryResponse(BaseModel):
     icon: Optional[str]
     sort_order: int
     is_active: bool
-    parent_id: Optional[str]
+    parent_id: Optional[UUID]
     created_at: datetime
     updated_at: datetime
 

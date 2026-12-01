@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { api } from './api'
 import { MessageCircle, Send, X } from 'lucide-react'
 import './ChatWidget.css'

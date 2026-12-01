@@ -118,10 +118,11 @@ async def startup_event():
     Application startup-এ যা যা করতে হবে।
     """
     print("=" * 60)
-    print(f"🚀  {settings.APP_NAME} v{settings.APP_VERSION} starting...")
-    print(f"📖  Swagger UI  : http://127.0.0.1:8000/docs")
-    print(f"📖  ReDoc       : http://127.0.0.1:8000/redoc")
-    print(f"❤️   Health Check: http://127.0.0.1:8000/api/v1/health")
+    # Keep startup output compatible with Windows terminals using cp1252.
+    print(f"  {settings.APP_NAME} v{settings.APP_VERSION} starting...")
+    print("  Swagger UI  : http://127.0.0.1:8000/docs")
+    print("  ReDoc       : http://127.0.0.1:8000/redoc")
+    print("  Health Check: http://127.0.0.1:8000/api/v1/health")
 
     # ── Database connection check ──────────────────────────────
     # No database work at startup; chat reads a bounded product subset per request.
@@ -134,5 +135,5 @@ async def shutdown_event():
     Application shutdown-এ cleanup কাজ।
     পরবর্তী steps-এ: database connection close, Redis disconnect।
     """
-    print(f"👋  {settings.APP_NAME} shutting down...")
+    print(f"  {settings.APP_NAME} shutting down...")
 
