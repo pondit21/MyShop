@@ -21,7 +21,7 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.vendors import router as vendors_router
 from app.api.v1.categories import router as categories_router
 from app.api.v1.products import router as products_router
-from app.db.database import check_db_connection, create_db_and_tables
+from app.api.v1.chat import router as chat_router
 
 # ── FastAPI Application Instance ──────────────────────────────────────────────
 app = FastAPI(
@@ -93,6 +93,7 @@ app.include_router(
     products_router,
     prefix=settings.API_V1_PREFIX,  # /api/v1/products
 )
+app.include_router(chat_router, prefix=settings.API_V1_PREFIX)
 
 # Root redirect → API information
 @app.get("/", include_in_schema=False)
@@ -123,14 +124,7 @@ async def startup_event():
     print(f"❤️   Health Check: http://127.0.0.1:8000/api/v1/health")
 
     # ── Database connection check ──────────────────────────────
-    if check_db_connection():
-        print("🗄️   Database    : ✅ Connected to PostgreSQL")
-        # Users table তৈরি করো (যদি না থাকে)
-        create_db_and_tables()
-        print("📋  Tables      : ✅ users table ready")
-    else:
-        print("🗄️   Database    : ❌ Connection FAILED — check .env DATABASE_URL")
-
+    # No database work at startup; chat reads a bounded product subset per request.
     print("=" * 60)
 
 

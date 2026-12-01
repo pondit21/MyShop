@@ -8,6 +8,7 @@ Environment variables গুলো .env ফাইলে রাখা হয়�
 কখনো secrets সরাসরি code-এ লেখা যাবে না।
 """
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 from pathlib import Path
@@ -33,11 +34,22 @@ class Settings(BaseSettings):
     APP_DESCRIPTION: str = "Professional Multi-Vendor E-Commerce Marketplace API"
     DEBUG: bool = False
 
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def normalize_debug_mode(cls, value):
+        # Accept common deployment labels from environment variables.
+        if isinstance(value, str) and value.strip().lower() in {"release", "production", "prod"}:
+            return False
+        if isinstance(value, str) and value.strip().lower() in {"development", "dev"}:
+            return True
+        return value
+
     # ── API ───────────────────────────────────────────────────────────────────
     API_V1_PREFIX: str = "/api/v1"
 
     # ── Database (PostgreSQL) ─── Step 02-তে সংযুক্ত হবে ──────────────────
     DATABASE_URL: str = "postgresql+psycopg://user:password@localhost:5432/myshop"
+    GEMINI_API_KEY: str | None = None
 
     # ── Redis ─── পরবর্তী step-এ সংযুক্ত হবে ───────────────────────────────
     REDIS_URL: str = "redis://localhost:6379/0"

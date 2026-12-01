@@ -38,3 +38,5 @@ alembic>=1.14.0
 # redis>=5.0.0
 # celery>=5.4.0
 
+
+google-genai>=1.0.0

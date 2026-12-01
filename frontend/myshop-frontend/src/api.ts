@@ -1,46 +1,44 @@
-import axios from 'axios';
+import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+export const api = axios.create({ baseURL: API_BASE_URL, headers: { 'Content-Type': 'application/json' } })
 
-// Add auth token to requests
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
 
-// Categories API
+export interface Product {
+  id: string; name: string; slug: string; description: string | null; short_description: string | null
+  price: number; sale_price: number | null; stock_quantity: number; category_id: string | null
+  vendor_id: string; image_url: string | null; status: string; is_featured: boolean; is_active: boolean; tags: string | null
+}
+export interface Category { id: string; name: string; slug: string; description: string | null; image_url: string | null; is_active: boolean }
+export interface Page<T> { total: number; products?: T[]; categories?: T[] }
+export interface LoginRequest { email: string; password: string }
+export interface RegisterRequest extends LoginRequest { full_name: string; phone?: string }
+
 export const categoryApi = {
-  getAll: () => api.get('/api/v1/categories/'),
-  getById: (id: string) => api.get(`/api/v1/categories/${id}/`),
-  create: (data: any) => api.post('/api/v1/categories/', data),
-  update: (id: string, data: any) => api.put(`/api/v1/categories/${id}/`, data),
-  delete: (id: string) => api.delete(`/api/v1/categories/${id}/`),
-};
+  getAll: (params?: { skip?: number; limit?: number; is_active?: boolean }) => api.get<Page<Category> & { categories: Category[] }>('/api/v1/categories/', { params }),
+  getById: (id: string) => api.get<Category>(`/api/v1/categories/${id}`),
+  create: (data: Partial<Category>) => api.post<Category>('/api/v1/categories/', data),
+  update: (id: string, data: Partial<Category>) => api.put<Category>(`/api/v1/categories/${id}`, data),
+  delete: (id: string) => api.delete(`/api/v1/categories/${id}`),
+}
 
-// Products API
 export const productApi = {
-  getAll: (params?: { skip?: number; limit?: number; category_id?: string; status?: string }) =>
-    api.get('/api/v1/products/', { params }),
-  getById: (id: string) => api.get(`/api/v1/products/${id}/`),
-  create: (data: any) => api.post('/api/v1/products/', data),
-  update: (id: string, data: any) => api.put(`/api/v1/products/${id}/`, data),
-  delete: (id: string) => api.delete(`/api/v1/products/${id}/`),
-};
+  getAll: (params?: { skip?: number; limit?: number; category_id?: string; status?: string; is_active?: boolean }) => api.get<Page<Product> & { products: Product[] }>('/api/v1/products/', { params }),
+  getById: (id: string) => api.get<Product>(`/api/v1/products/${id}`),
+  create: (data: Partial<Product>) => api.post<Product>('/api/v1/products/', data),
+  update: (id: string, data: Partial<Product>) => api.put<Product>(`/api/v1/products/${id}`, data),
+  delete: (id: string) => api.delete(`/api/v1/products/${id}`),
+}
 
-// Auth API
 export const authApi = {
-  register: (data: any) => api.post('/api/v1/auth/register', data),
-  login: (data: any) => api.post('/api/v1/auth/login/json', data),
+  register: (data: RegisterRequest) => api.post('/api/v1/auth/register', data),
+  login: (data: LoginRequest) => api.post<{ access_token: string; refresh_token: string; token_type: string; expires_in: number }>('/api/v1/auth/login/json', data),
   me: () => api.get('/api/v1/auth/me'),
-  refresh: (data: any) => api.post('/api/v1/auth/refresh', data),
-};
+  refresh: (data: { refresh_token: string }) => api.post('/api/v1/auth/refresh', data),
+}
